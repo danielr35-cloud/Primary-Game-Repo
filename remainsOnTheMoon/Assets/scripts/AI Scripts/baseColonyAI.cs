@@ -7,18 +7,10 @@ using Unity.Jobs;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEditor.PackageManager;
-/// <summary>
-/// putting this here so i dont forget, money you should be able to go into debt but you cant go into debt for resource or population
-/// </summary>
+
 public class baseColonyAI : MonoBehaviour// high level decision maker for colony, does not directly control buildable but instead guides them
 {
    
-   
-
-
-
-    
-
     
     public GameObject theGameManager;
    
@@ -47,52 +39,7 @@ public class baseColonyAI : MonoBehaviour// high level decision maker for colony
     
 
          
-   public class otherColonyInfo
-    {
-        public float threatLevel;
-        public float friendliness = 0.5f;
-        public colonyScript colony;
-
-        public void evaluateThreatLevel(colonyScript ownerColony,float selfMilitaryStrength)
-        {
-           
-             Vector3 GetAveragePosition()
-            {
-                Vector3 averagePosition = Vector3.zero;
-                foreach(GameObject tile in ownerColony.allTilesOwned)
-                {
-                    averagePosition += tile.transform.position;
-                }
-                return averagePosition /= ownerColony.allTilesOwned.Count;
-            }   
-                
-        
-            Vector3 colonyCenter = GetAveragePosition();
-            float totalMilitaryValue =0;
-
-           foreach(GameObject indivdualBuildable in colony.ownedBuildables)
-            {
-                buildableScript indivdualBuildableScript = indivdualBuildable.GetComponent<buildableScript>();
-                foreach (buildableScript.AIBuildableInfo.biInfoStuct infoStuct in indivdualBuildableScript.purposes)
-                {
-                   if (infoStuct.purpose == buildableScript.AIBuildableInfo.buildablePurposes.offensive)
-                   {
-                       float distanceToCenter = Vector3.Distance(colonyCenter,indivdualBuildable.transform.position);// entire moon is 2 units across
-                       
-                       totalMilitaryValue += infoStuct.strength * (2-distanceToCenter);
-                      
-
-                   }
-
-               }
-            }
-            threatLevel = totalMilitaryValue;
-
-
-        }
-        
-      
-    }
+  
 
 public List<otherColonyInfo> otherColonyInfos = new List<otherColonyInfo>();
     
@@ -109,7 +56,7 @@ public List<otherColonyInfo> otherColonyInfos = new List<otherColonyInfo>();
     {
         
         setupBuildableAIValues();
-        setupTimers();// useless
+        setupTimers();
         setupBeliefs();
         setupActions();
         setupGoals();
@@ -146,14 +93,6 @@ public List<otherColonyInfo> otherColonyInfos = new List<otherColonyInfo>();
             valueOfBuildables.Add(purposes,0.01f);
         }
 
-        // manually assign values here, they should still drift from theses inital values though
-        //valueOfBuildables[buildableScript.AIBuildableInfo.buildablePurposes.antiMissile] = 0.15f;
-        //valueOfBuildables[buildableScript.AIBuildableInfo.buildablePurposes.defensive] = 0.20f;
-        //valueOfBuildables[buildableScript.AIBuildableInfo.buildablePurposes.economy] = 0.30f;
-       // valueOfBuildables[buildableScript.AIBuildableInfo.buildablePurposes.expansion] = 0.60f;
-        //valueOfBuildables[buildableScript.AIBuildableInfo.buildablePurposes.offensive] = 0.35f;
-        //valueOfBuildables[buildableScript.AIBuildableInfo.buildablePurposes.suicidieOffensive] = 0.30f;// missiles should be a prevelent threat of the game
-
     }
 
     void setupTimers()
@@ -176,108 +115,13 @@ public List<otherColonyInfo> otherColonyInfos = new List<otherColonyInfo>();
     {
         updateFear();
         updateGoalPressure();
-    
  
     }
 
-    void updateFear()
-    {
-           
-        Vector3 GetAveragePosition()
-        {
-            Vector3 averagePosition = Vector3.zero;
-            foreach(GameObject tile in thisColonyScript.allTilesOwned)
-            {
-                averagePosition += tile.transform.position;
-            }
-            return averagePosition /= thisColonyScript.allTilesOwned.Count;
-        }   
-
-        Vector3 colonyCenter = GetAveragePosition();
-         float totalMilitaryOfSelf = 0f;
-            foreach(GameObject indivdualBuildable in thisColonyScript.ownedBuildables)
-            {
-                 buildableScript indivdualBuildableScript = indivdualBuildable.GetComponent<buildableScript>();
-                foreach (buildableScript.AIBuildableInfo.biInfoStuct infoStuct in indivdualBuildableScript.purposes)
-                {
-                   if (infoStuct.purpose == buildableScript.AIBuildableInfo.buildablePurposes.offensive)
-                   {
-                       float distanceToCenter = Vector3.Distance(colonyCenter,indivdualBuildable.transform.position);// entire moon is 2 units across
-                       
-                       totalMilitaryOfSelf += infoStuct.strength * (2-distanceToCenter);
-                      
-
-                   }
-
-               }
-            }
-        float totalFear = 0f;
-        foreach(var colonyInfo in otherColonyInfos)
-        {
-            colonyInfo.evaluateThreatLevel(thisColonyScript,totalMilitaryOfSelf);
-            totalFear+= colonyInfo.threatLevel;
-        }
-        totalFear /= otherColonyInfos.Count;
-
-
-        // expansion infos
-
-
-         valueOfBuildables[buildableScript.AIBuildableInfo.buildablePurposes.offensive] = totalFear *0.5f;
-
-        valueOfBuildables[buildableScript.AIBuildableInfo.buildablePurposes.suicidieOffensive] = totalFear *0.40f;
-      
-
-    }
-    
-  public  float economicPressureCalc()
-    {
-        TriValueStruct incomeRatios = thisColonyScript.incomeToExpensesRatios();
-        float totalRatio = incomeRatios.Average();
-        Debug.LogError(totalRatio +"fdsssssssssssss");
-        TriValueStruct ticksTillBankruptcy = thisColonyScript.resourcesOwned.divide(thisColonyScript.totalIncome());
-        TriValueStruct scarcity =ticksTillBankruptcy.divide(TriValueStruct.one.multiply(30));
-
-         float totalScarcity = Mathf.Clamp01(scarcity.Average());
-    
-        float pressure = 0.5f * (1 - totalRatio) + 0.5f * totalScarcity;
-        Debug.LogError($"total ratio is {totalRatio} and total scarcity is {totalScarcity} so economic pressure is {pressure}");
-        
-
-
-        return pressure;
-      
-
-    }
-    void updateGoalPressure()
-    {
-      
-       
-        foreach(AgentGoal goal in goals)
-        {
-            Debug.Log("im about to eval");
-            switch (goal.Name)
-            {
-                case "militaryPressure":
-                
-                    goal.priority = Mathf.Clamp01((otherColonyInfos.Sum(x=>x.threatLevel) * aggression)/ otherColonyInfos.Count);
-                    
-                    break;
-                case "economicPressure":
-                  float economicPressure = economicPressureCalc();
-                    goal.priority = Mathf.Clamp01(economicPressure);
-                    break;
-                case "expansionPressure":
-                    goal.priority = Mathf.Clamp01 (1 - thisColonyScript.totalIncome().populationValue / (thisColonyScript.allTilesOwned.Count * 10));
-                    break;
-            }
-            Debug.Log($"goal is: {goal.Name} and the priotry is {goal.priority}");
-        }
-       
-    }
+   
     
   
-    public bool hasntWaited = true;
+   
     void setupBeliefs()
     
     {
@@ -517,7 +361,7 @@ public List<otherColonyInfo> otherColonyInfos = new List<otherColonyInfo>();
 
         if (currentGoal != null)
         {
-            Debug.Log("current goal exists, chekcing goal with higher priority");
+            Debug.Log("current goal exists, checking goal with higher priority");
             goalsToCheck = new HashSet<AgentGoal>(goals.Where(g => g.priority > priortyLevel));
         }
         
@@ -531,62 +375,6 @@ public List<otherColonyInfo> otherColonyInfos = new List<otherColonyInfo>();
         }
     }
 
-    public buildableScript[] getTypeOfBuildableOwned(buildableScript.AIBuildableInfo.buildablePurposes dog, float strengthRequired = 0)
-    {
-        List<buildableScript> allBuildables = new List<buildableScript>();
-        List<buildableScript> selectedBuildables = new List<buildableScript>();
-        foreach (GameObject currentBuildable in thisColonyScript.ownedBuildables)
-        {
-            buildableScript currentscript = currentBuildable.GetComponent<buildableScript>();
-            foreach (buildableScript.AIBuildableInfo.biInfoStuct infoStuct in currentscript.purposes)
-            {
-                if (infoStuct.purpose == dog && infoStuct.strength > strengthRequired)
-                {
-                    selectedBuildables.Add(currentscript);
-                   
-
-                }
-
-            }
-
-
-        }
-        return selectedBuildables.ToArray();
-        
-
-    }
-    public buildableScript[] getTypeOfBuildable(buildableScript.AIBuildableInfo.buildablePurposes dog)
-    {
-    
-        List<buildableScript> selectedBuildables = new List<buildableScript>();
-        var dic = buildablesPurposesGrouped.buildablePurposeDictonary;
-       List<buildableGameObject> listOfBuildablesObjects =  dic[dog];
-    
-       foreach(buildableGameObject current in listOfBuildablesObjects)
-        {
-            buildableScript dsafjdbsnfn = current.buildableObject.GetComponent<buildableScript>();
-            selectedBuildables.Add(dsafjdbsnfn);
-        }
-
-       
-        return selectedBuildables.ToArray();
-    }
-    public buildableGameObject[] getTypeOfBuildableObject(buildableScript.AIBuildableInfo.buildablePurposes dog)
-    {
-    
-        List<buildableGameObject> selectedBuildables = new List<buildableGameObject>();
-        var dic = buildablesPurposesGrouped.buildablePurposeDictonary;
-       List<buildableGameObject> listOfBuildablesObjects =  dic[dog];
-    
-       foreach(buildableGameObject current in listOfBuildablesObjects)
-        {
-            
-            selectedBuildables.Add(current);
-        }
-
-       
-        return selectedBuildables.ToArray();
-    }
   
 
 }
